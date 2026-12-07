@@ -1,0 +1,34 @@
+name: decode-x-options
+on:
+  push:
+    paths:
+      - "encoded-x-options/**"
+      - ".github/workflows/decode-x-options.yml"
+  workflow_dispatch:
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode binaries
+        run: |
+          set -euo pipefail
+          mkdir -p x-stock-options-2026-12
+          base64 -d encoded-x-options/X-B-chart-26-6.png.b64 > x-stock-options-2026-12/X-B-chart-26-6.png
+          base64 -d encoded-x-options/X-B-closer.png.b64 > x-stock-options-2026-12/X-B-closer.png
+          test "$(file -b --mime-type x-stock-options-2026-12/X-B-chart-26-6.png)" = "image/png"
+          test "$(file -b --mime-type x-stock-options-2026-12/X-B-closer.png)" = "image/png"
+      - name: Commit binaries
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add x-stock-options-2026-12/X-B-chart-26-6.png x-stock-options-2026-12/X-B-closer.png
+          if git diff --cached --quiet; then
+            echo "No binary changes to commit"
+            exit 0
+          fi
+          git commit -m "Add decoded X thread images for stock options post B"
+          git push
