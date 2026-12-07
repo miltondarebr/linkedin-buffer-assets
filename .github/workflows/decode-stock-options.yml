@@ -1,0 +1,36 @@
+name: decode-stock-options
+on:
+  push:
+    paths:
+      - "encoded-stock-options/**"
+      - ".github/workflows/decode-stock-options.yml"
+  workflow_dispatch:
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode binaries
+        run: |
+          set -euo pipefail
+          mkdir -p stock-options-2026-12
+          cat encoded-stock-options/stock-options-B-carousel-2026-12-28.pdf.b64-* | base64 -d > stock-options-2026-12/stock-options-B-carousel-2026-12-28.pdf
+          test "$(file -b --mime-type stock-options-2026-12/stock-options-B-carousel-2026-12-28.pdf)" = "application/pdf"
+          test "$(sha256sum stock-options-2026-12/stock-options-B-carousel-2026-12-28.pdf | cut -d' ' -f1)" = "52386e00f58c691c5ac491598f6c6d965a362640dfac64cb81cfcca1f28beab5"
+          base64 -d encoded-stock-options/stock-options-B-carousel-2026-12-28-thumb.png.b64 > stock-options-2026-12/stock-options-B-carousel-2026-12-28-thumb.png
+          test "$(file -b --mime-type stock-options-2026-12/stock-options-B-carousel-2026-12-28-thumb.png)" = "image/png"
+          test "$(sha256sum stock-options-2026-12/stock-options-B-carousel-2026-12-28-thumb.png | cut -d' ' -f1)" = "0170ded6014cc922182db68c20087ed6954271e637135d0e44f762d522e7c8b0"
+      - name: Commit binaries
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stock-options-2026-12/stock-options-B-carousel-2026-12-28.pdf stock-options-2026-12/stock-options-B-carousel-2026-12-28-thumb.png
+          if git diff --cached --quiet; then
+            echo "No binary changes to commit"
+            exit 0
+          fi
+          git commit -m "Add decoded stock options B carousel and thumbnail"
+          git push
