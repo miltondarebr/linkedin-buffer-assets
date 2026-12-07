@@ -1,0 +1,33 @@
+name: decode-hubla
+on:
+  push:
+    paths:
+      - "encoded-hubla/**"
+      - ".github/workflows/decode-hubla.yml"
+  workflow_dispatch:
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode binaries
+        run: |
+          set -euo pipefail
+          mkdir -p hubla-2026-12
+          base64 -d encoded-hubla/hubla-option-c-2026-12-24.png.b64 > hubla-2026-12/hubla-option-c-2026-12-24.png
+          test "$(file -b --mime-type hubla-2026-12/hubla-option-c-2026-12-24.png)" = "image/png"
+          test "$(sha256sum hubla-2026-12/hubla-option-c-2026-12-24.png | cut -d' ' -f1)" = "eae0354551d4bfba69fa8231c081c206579c98d1f0bd420aad2262f59b1db644"
+      - name: Commit binaries
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add hubla-2026-12/hubla-option-c-2026-12-24.png
+          if git diff --cached --quiet; then
+            echo "No binary changes to commit"
+            exit 0
+          fi
+          git commit -m "Add decoded Hubla Option C image"
+          git push
